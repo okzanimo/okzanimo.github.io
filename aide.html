@@ -63,7 +63,7 @@
     <a href="#trouve" class="ai-tile"><b>J'ai trouvé un animal</b><span>Qui prévenir</span></a>
     <a href="#urgence" class="ai-tile"><b>Urgence véto</b><span>Gardes 24 h/24</span></a>
     <a href="#vetos" class="ai-tile"><b>Vétérinaires</b><span>Près de chez toi</span></a>
-    <a href="#refuges" class="ai-tile"><b>Refuges et assos</b><span>Chercher, adopter, aider</span></a>
+    <a href="#refuges" class="ai-tile"><b>Refuges et assos</b><span>Chercher, adopter, stériliser</span></a>
     <a href="#pensions" class="ai-tile"><b>Pensions</b><span>Faire garder</span></a>
   </nav>
 
@@ -187,7 +187,8 @@ function render() {
   $('perdu-four').innerHTML = four(c); $('trouve-four').innerHTML = four(c);
   groupes(c); urg(c);
   $('vet').innerHTML = liste(A.vetos, c, vetCard, 'Pas de cabinet vétérinaire repéré à {c}. Les plus proches sont dans les communes voisines :');
-  $('ref').innerHTML = `<p class="ai-sub">Refuges et fourrières-refuges</p><div class="ai-cards">${A.refuges.map(orgCard).join('')}</div>` +
+  $('ref').innerHTML = `<div class="ai-note ai-ext">Fourrières, refuges, dispensaires et campagnes de stérilisation gratuite ou à prix réduit : tout est sur la carte <b>Zanimo 974</b> de Robin Maume, commune par commune.<br>${lnk('https://geomarksig.github.io/Defense_Animale_Reunion/', 'Ouvrir la carte Zanimo 974')}</div>` +
+    `<p class="ai-sub">Refuges et fourrières-refuges</p><div class="ai-cards">${A.refuges.map(orgCard).join('')}</div>` +
     `<p class="ai-sub">Associations de protection animale</p><p class="ai-small">Déclarées au registre officiel des associations (RNA).</p>` + liste(A.assos, c, orgCard, 'Pas d\'association déclarée à {c}. Celles des autres communes interviennent souvent dans toute l\'île :') +
     `<p class="ai-sub">Groupes d'entraide</p><ul class="ai-glist">${A.groupes_relais.slice(0, 6).map(g => `<li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.nom)}</a><span class="ai-n">${nb(g.n)}</span></li>`).join('')}</ul>`;
   $('pen').innerHTML = `<div class="ai-note">Inscrites au répertoire des entreprises (SIRENE). Ce n'est pas un label : avant de confier ton animal, demande à visiter et à voir leur certificat de capacité.</div>` + liste(A.pensions, c, orgCard, 'Pas de pension repérée à {c}.');

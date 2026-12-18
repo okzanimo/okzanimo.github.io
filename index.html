@@ -148,6 +148,25 @@ html[data-theme=dark] .leaflet-tile{filter:invert(.92) hue-rotate(180deg) satura
 #map.detail .island{opacity:.18}
 .island .sea-ring{fill:none;stroke:var(--seadeep);stroke-width:7;opacity:.55}
 .island .land{stroke:none}
+.comz{fill:var(--brand);fill-opacity:0;stroke:transparent;stroke-width:2;cursor:pointer;transition:fill-opacity .15s,stroke .15s}
+.comz:hover{fill-opacity:.13;stroke:var(--brand)}
+.rules-on .comz:hover{fill-opacity:.05}
+.leaflet-tooltip.comtip{background:var(--surface);color:var(--ink);border:0;border-radius:10px;padding:5px 10px;font:600 13.5px/1.3 var(--body,inherit);box-shadow:var(--shadow2)}
+.leaflet-tooltip.comtip::before{display:none}
+#comsheet{position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:1100;max-height:62vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:20px;box-shadow:var(--shadow2);padding:16px 16px 14px;animation:shup .18s ease-out}
+#comsheet .sx{position:absolute;top:10px;right:10px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--surface2);color:var(--ink2)}
+#comsheet .sx svg{width:18px;height:18px}
+@keyframes shup{from{transform:translateY(16px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#comsheet{animation:none}}
+.compop a[href^="tel:"]{color:var(--brand);font-weight:700}
+.compop h4{margin:0;font:800 17px/1.2 var(--head)}.compop .cz{margin:2px 0 10px;color:var(--ink3);font-size:13px}
+.ccats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 10px}
+.cc{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:12px;background:var(--surface2);font-size:13px}
+.cc svg{width:18px;height:18px;color:var(--c);flex:none}.cc b{font:800 14px/1 var(--head)}.cc span{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csec{border-top:1px solid var(--line);padding:8px 0 2px}.csec b{font-size:13px}.csec p{margin:3px 0 4px;font-size:13px;color:var(--ink2)}
+.compop .cload{color:var(--ink3);font-style:italic}
+.compop .lk{background:none;border:0;padding:0;color:var(--brand);font:700 13px/1.4 inherit;text-decoration:underline;cursor:pointer}
+.cacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cacts .btn{flex:1 1 auto;justify-content:center;text-decoration:none}
 .island .com{fill:none;stroke:var(--surface);stroke-width:1.1;opacity:.75;stroke-linejoin:round}
 .island .coast{fill:none;stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:1.2}
 .island .pk circle{fill:var(--surface);stroke:var(--ink2);stroke-width:1.5}
@@ -815,6 +834,64 @@ const syncTiles = () => { const z = map.getZoom(), on = map.hasLayer(tiles); if 
     RELIEF.peaks.map((p, i) => `<g class="pk"><circle cx="${p.xy[0]}" cy="${p.xy[1]}" r="3.5"/>${i ? `<text x="${p.xy[0] + 7}" y="${p.xy[1] - 4}" text-anchor="start"><tspan x="${p.xy[0] + 7}">${p.n}</tspan><tspan x="${p.xy[0] + 7}" dy="1.15em">${p.alt}</tspan></text>` : `<text x="${p.xy[0]}" y="${p.xy[1] - 10}" text-anchor="middle">${p.n} · ${p.alt}</text>`}</g>`).join('');
   L.svgOverlay(svg, IB, { interactive: false }).addTo(map);
 })();
+/* ---------- communes : survol (ordinateur) et fiche commune au toucher ---------- */
+const comSlug = n => norm(n).replace(/[^a-z0-9 ]/g, '').trim().replace(/ +/g, '-').slice(0, 48);
+const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const comCount = n => pool().filter(l => l.com === n && l.lat != null && (st.acc ? l.statut !== 'refuse' : true)).length;
+const comLayer = L.layerGroup().addTo(map);
+polys.forEach(p => {
+  const pg = L.polygon(p.rings.map(r => r.map(([x, y]) => toLL(x, y))), { className: 'comz', weight: 1, bubblingMouseEvents: false });
+  pg.on('click', e => comCard(p.n, e.latlng));
+  if (HOVER) pg.bindTooltip(() => { const k = comCount(p.n); return `<b>${esc(p.n)}</b> · ${k ? k + ' lieu' + (k > 1 ? 'x' : '') : 'aucun lieu confirmé'}`; }, { sticky: true, direction: 'top', className: 'comtip', offset: [0, -10], opacity: 1 });
+  comLayer.addLayer(pg);
+});
+let aideP = null;
+const loadAide = () => aideP || (aideP = new Promise((ok, ko) => { if (window.AIDE) return ok();
+  const s = document.createElement('script'); s.src = 'data/aide.js'; s.onload = ok; s.onerror = () => { aideP = null; ko(); }; document.head.appendChild(s); }));
+function comHtml(n, full) {
+  const base = ALL().filter(l => l.com === n && l.statut !== 'refuse'), tot = base.length;
+  const cats = CATS.map(c => [c, base.filter(l => l.cat === c.k).length]).filter(([, k]) => k);
+  let h = `<div class="compop"><h4>${esc(n)}</h4><p class="cz">${esc(zoneOfCom(n) === 'Cirques' ? 'Cirques' : zoneOfCom(n) ? 'Secteur ' + zoneOfCom(n) : '')}</p>`;
+  h += tot ? `<div class="ccats">${cats.map(([c, k]) => `<span class="cc" style="--c:${c.c}" title="${esc(c.l)}">${ic('i-' + c.k)}<b>${k}</b><span>${esc(c.l)}</span></span>`).join('')}</div>`
+    : `<p>Aucun lieu confirmé pour l'instant. Tu connais un endroit qui accueille les animaux ici ?</p>`;
+  if (full && window.SITES) {
+    const ss = SITES.filter(s => comOfName(s.com || '') === n), vs = ss.map(s => verdictOf(s.regles)).filter(Boolean);
+    const no = vs.filter(v => v.k === 3).length, cd = vs.filter(v => v.k === 2).length, pl = k => k > 1 ? 's' : '';
+    const quand = RG.when ? 'à la date choisie' : 'en ce moment', chien = RG.cat12 ? 'ton chien de catégorie 1-2' : 'ton chien';
+    const txt = no || cd ? `${quand[0].toUpperCase() + quand.slice(1)}, pour ${chien} : ${[no && `${no} site${pl(no)} interdit${pl(no)}`, cd && `${cd} sous conditions`].filter(Boolean).join(', ')}.`
+      : ss.length ? `${ss.length} site${pl(ss.length)} réglementé${pl(ss.length)} (horaires, jours, catégorie), sans interdiction ${quand} pour ${chien}.`
+      : 'Pas de règle locale repérée sur ses plages et sites.';
+    h += `<div class="csec"><b>Règles locales</b><p>${txt} Réserve marine et Parc national : voir la carte des règles.</p><button class="lk" type="button" data-comrules>Afficher les règles</button></div>`;
+  } else if (!full) h += `<div class="csec"><p class="cload">Chargement des règles et de la fourrière…</p></div>`;
+  const f = full && window.AIDE && AIDE.fourriere[n];
+  if (f) h += `<div class="csec"><b>Animal perdu ou trouvé</b><p>${esc(f.nom)}${f.tel ? ` · <a href="tel:${esc(f.tel.replace(/\s/g, ''))}">${esc(f.tel)}</a>` : ''}</p><a class="lk" href="aide.html#urgence" data-comaide="${esc(n)}">Vétos et urgences près de ${esc(n)}</a></div>`;
+  h += `<div class="cacts">${tot ? `<button class="btn pri" type="button" data-comgo="${esc(n)}">Voir les ${tot} lieu${tot > 1 ? 'x' : ''}</button>` : `<button class="btn pri" type="button" data-propose data-com="${esc(n)}">${ic('i-plus')}Proposer un lieu</button>`}<a class="btn ghost" href="communes/${comSlug(n)}.html">Page ${esc(n)}</a></div></div>`;
+  return h;
+}
+// Sur téléphone, la fiche commune s'ouvre en panneau au bas de l'écran (une bulle Leaflet y serait coupée par l'en-tête).
+const comSheet = Object.assign(document.createElement('div'), { id: 'comsheet', hidden: true });
+comSheet.setAttribute('role', 'dialog'); comSheet.setAttribute('aria-label', 'Fiche commune');
+document.body.appendChild(comSheet);
+const closeSheet = () => { comSheet.hidden = true; comSheet.dataset.n = ''; };
+map.on('movestart', () => { if (!comSheet.hidden && innerWidth < 620) closeSheet(); });
+function comCard(n, ll) {
+  const ready = !!(window.SITES && window.AIDE), sheet = innerWidth < 620;
+  const fill = full => `<button class="sx" type="button" aria-label="Fermer">${ic('i-x')}</button>` + comHtml(n, full);
+  let pop = null;
+  if (sheet) { map.closePopup(); comSheet.innerHTML = fill(ready); comSheet.dataset.n = n; comSheet.hidden = false; comSheet.querySelector('.sx').focus(); }
+  else pop = L.popup({ maxWidth: 310, minWidth: 250, autoPanPadding: [16, 70], className: 'compw' }).setLatLng(ll).setContent(comHtml(n, ready)).openOn(map);
+  if (!ready) Promise.allSettled([loadRegles(), loadAide()]).then(() => {
+    if (pop && map.hasLayer(pop)) pop.setContent(comHtml(n, true));
+    if (sheet && comSheet.dataset.n === n && !comSheet.hidden) comSheet.innerHTML = fill(true);
+  });
+}
+comSheet.addEventListener('click', e => { if (e.target.closest('.sx') || e.target.closest('[data-comgo],[data-comrules],[data-propose]')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !comSheet.hidden) closeSheet(); });
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-comgo]'); if (g) { const n = g.dataset.comgo; map.closePopup(); st.com = n; refresh(); zoomCom(n); return; }
+  if (e.target.closest('[data-comrules]')) { map.closePopup(); if (!RG.on) $('#rbtn').click(); return; }
+  const a = e.target.closest('[data-comaide]'); if (a) { try { localStorage.setItem('oz-commune', a.dataset.comaide); } catch (err) {} }
+});
 const markers = L.layerGroup().addTo(map);
 const DETAIL = 11.75;
 function fitIsland(anim = true) { const flo = innerWidth >= 900 && document.body.dataset.layout === 'C' && st.view === 'list'; map.fitBounds(IB, flo ? { paddingTopLeft: [440, 30], paddingBottomRight: [30, 30], animate: anim } : { padding: innerWidth < 900 ? [0, 0] : [30, 30], animate: anim }); if (innerWidth < 620) map.setZoom(map.getZoom() + .25, { animate: false }); }
@@ -826,6 +903,7 @@ function renderMap() {
   if (st.near) markers.addLayer(L.circleMarker([st.near.lat, st.near.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2f6fd6', fillOpacity: 1, interactive: false }));
   const z = map.getZoom(), detail = z >= DETAIL;
   $('#map').classList.toggle('detail', detail);
+  if (detail && map.hasLayer(comLayer)) map.removeLayer(comLayer); else if (!detail && !map.hasLayer(comLayer)) comLayer.addTo(map);
   $('#zoomout').hidden = z <= map.getBoundsZoom(IB) + .3;
   const svc = st.cat === 'services';
   $('#maphint').hidden = !svc;
@@ -836,7 +914,7 @@ function renderMap() {
     polys.filter(p => !st.zone || ZONE_OF[st.zone].includes(p.n)).forEach(p => {
       const n = L0.filter(l => l.com === p.n && l.lat != null && (st.acc ? l.statut !== 'refuse' : true)).length, [la, lo] = toLL(...p.c), sz = Math.round((n ? 30 + Math.min(n, 40) * .55 : 26) * (innerWidth < 600 ? .78 : 1));
       const m = L.marker([la, lo], { icon: L.divIcon({ className: 'bubw', html: `<div class="bub${n ? (st.acc ? '' : ' no') : ' zero'}" style="width:${sz}px;height:${sz}px">${n || '+'}</div>`, iconSize: [sz, sz] }), keyboard: true, title: `${p.n} : ${n ? n + ' lieu' + (n > 1 ? 'x' : '') : 'aucun lieu confirmé'}`, riseOnHover: true });
-      m.on('click', () => n ? zoomCom(p.n) : sparsePopup(p.n, [la, lo]));
+      m.on('click', () => comCard(p.n, [la, lo]));
       markers.addLayer(m);
     });
   } else {
@@ -854,9 +932,6 @@ map.on('zoomend', renderMap);
 function zoomCom(n) { const p = polys.find(q => q.n === n); map.flyToBounds(bboxOf(p), { padding: [40, 40], maxZoom: 13.5, duration: .6 }); }
 function resetView() { fitIsland(); }
 $('#zoomout').onclick = () => { st.com = ''; st.zone = ''; refresh(); resetView(); };
-function sparsePopup(n, ll) {
-  L.popup({ closeButton: true, autoPanPadding: [20, 20] }).setLatLng(ll).setContent(`<p><b>${esc(n)}</b> : aucun lieu confirmé pour l'instant.</p><p>Tu connais un endroit qui accueille les animaux ici ?</p><button class="btn pri" type="button" data-propose data-com="${esc(n)}">${ic('i-plus')}Proposer un lieu</button>`).openOn(map);
-}
 
 /* ---------- couche Règles (spec § 1.5) : la règle la plus stricte gagne, selon le chien et le moment ---------- */
 const RANK = { interdit: 3, conditions: 2, libre: 1 };

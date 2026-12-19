@@ -195,6 +195,14 @@ html[data-theme=dark] .pin svg{color:#0e1916}
 .mapbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--surface);box-shadow:var(--shadow);font-weight:650;font-size:14px}
 .legend{position:absolute;left:14px;bottom:26px;z-index:12;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(6px);border-radius:14px;box-shadow:var(--shadow);padding:9px 12px;font-size:12.5px;color:var(--ink2);max-width:280px}
 .legend b{color:var(--ink)}
+.beta{position:absolute;left:14px;top:14px;z-index:13;max-width:min(380px,calc(100% - 210px));display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sun);border-radius:14px;box-shadow:var(--shadow2);padding:10px 8px 10px 14px;font-size:13.5px;line-height:1.35;color:var(--ink2);animation:betain .3s ease-out}
+.beta[hidden]{display:none}.beta b{grid-column:1;color:var(--ink);font-size:14px}.beta span{grid-column:1;grid-row:2}
+.beta .bmail,.beta .bx{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:0;background:none;color:var(--ink2);cursor:pointer}
+.beta .bmail{background:var(--brandsoft);color:var(--brand)}.beta .bmail:hover{filter:brightness(.95)}.beta .bx:hover{background:var(--line)}
+.beta .i{width:20px;height:20px}
+@keyframes betain{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.beta{animation:none}}
+@media (max-width:619px){.beta{position:fixed;top:auto;left:12px;right:80px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:none;font-size:13px;padding:9px 4px 9px 12px;column-gap:2px}.beta .bmail,.beta .bx{width:36px;height:36px}}
 .maphint{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:12;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;box-shadow:var(--shadow2);display:flex;gap:10px;align-items:center;white-space:nowrap}
 .maphint button{background:none;border:0;color:var(--sun);font-weight:700;padding:0}
 .leaflet-popup-content-wrapper{border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow2)}
@@ -662,6 +670,7 @@ html[data-theme=dark] .sb{color:#1c1a17}
       <div id="map"></div>
       <div class="maptools"><button class="mapbtn" type="button" id="nearbtn" title="Ta position reste sur ton appareil"><svg class="i"><use href="#i-loc"/></svg>Autour de moi</button><button class="mapbtn" type="button" id="rbtn" aria-pressed="false" aria-controls="rpanel" title="Zones où des règles s'appliquent"><svg class="i"><use href="#i-scale"/></svg>Zones</button><div class="rpanel" id="rpanel" hidden></div><button class="mapbtn" type="button" id="zoomout" hidden><svg class="i"><use href="#i-zoomout"/></svg>Toute l'île</button></div>
       <div class="maphint" id="maphint" hidden></div>
+      <div class="beta" id="beta" role="note" hidden><b>Version bêta</b><span>OK Zanimo se construit avec toi : une erreur, une remarque, une critique, une idée ? Écris-nous.</span><a class="bmail" href="mailto:okzanimo@gmail.com?subject=OK%20Zanimo%20%E2%80%94%20retour%20b%C3%AAta" aria-label="Écrire à OK Zanimo" title="okzanimo@gmail.com"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></a><button type="button" class="bx" id="betax" aria-label="Fermer ce message"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="legend" id="legend"></div>
     </section>
     <section id="listv" aria-label="Annuaire des lieux"><div class="lwrap" id="lwrap"></div><div class="lfoot"><footer class="sitefoot"><a class="legal" href="a-propos.html#mentions">Mentions légales</a><span class="soc"><a data-soc="facebook" href="https://www.facebook.com/okzanimo" target="_blank" rel="noopener" aria-label="OK Zanimo sur Facebook" title="Facebook"><svg aria-hidden="true"><use href="#i-fb"/></svg></a><a data-soc="mail" href="mailto:okzanimo@gmail.com?subject=OK%20Zanimo" aria-label="Écrire à OK Zanimo" title="E-mail"><svg aria-hidden="true"><use href="#i-mail"/></svg></a></span></footer></div></section>
@@ -735,6 +744,8 @@ let C12 = (() => { try { return localStorage.getItem('oz-cat12') === '1'; } catc
 const NOC12 = /hormis les cat[ée]gories?|cat[ée]gories? 1 et 2 (ne sont pas|non|refus|interdit)|sauf cat[ée]gories?|races? dangereu|chiens? dangereu|pas de chiens? (de )?cat[ée]gorie/i;
 const noC12 = l => C12 && l.statut !== 'public' && NOC12.test(l.note || '');
 const ALL = () => (st.acc ? LIEUX : []).concat(st.refus ? REFL : []).filter(l => !noC12(l));
+(() => { const b = document.getElementById('beta'); let off = false; try { off = localStorage.getItem('oz-beta') === '1'; } catch (e) {} if (!off) b.hidden = false;
+  document.getElementById('betax').onclick = () => { b.hidden = true; try { localStorage.setItem('oz-beta', '1'); } catch (e) {} }; })();
 const votes = JSON.parse(localStorage.getItem('pf974-votes') || '{}');
 const saveVotes = () => localStorage.setItem('pf974-votes', JSON.stringify(votes));
 /* ---------- API (votes, propositions) : vide = maquette hors ligne ---------- */

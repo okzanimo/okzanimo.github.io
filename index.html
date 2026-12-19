@@ -1099,7 +1099,6 @@ function cardHtml(l) {
     else if (l.cond.length) bits.push(l.cond.map(k => esc(COND[k])).join(' · '));
     else if (l.statut === 'sous_conditions') bits.push('<span class="w">Sous conditions</span>');
     if (l.src === 'communaute') bits.push(`<em>${l.cat === 'manger' ? 'signalé par des clients' : 'signalé par la communauté'}</em>`);
-    if (l.src === 'plateforme') bits.push(`<em>${esc(l.srcLab)}</em>`);
     if ((l.alerte || l.cat === 'plages') && l.statut !== 'public') bits.push('<span class="a">règle à connaître</span>');
     if (l.lat == null) bits.push('<em>position à préciser</em>');
     if (st.near && l.lat != null) bits.unshift(`<b class="km">${fmtKm(distKm(st.near, l))}</b>${st.cat ? '' : ''}`);
@@ -1116,7 +1115,7 @@ function renderList() {
   const title = svc ? 'Services utiles' : (st.cat ? CAT[st.cat].l : st.near ? 'Autour de moi' : 'Tous les lieux');
   let h = `<div class="lhead"><h1>${esc(title)}${st.com ? ' · ' + esc(st.com) : st.zone ? ' · ' + esc(st.zone) : ''}</h1><p>${L0.length} ${svc ? 'contact' : 'lieu'}${L0.length > 1 ? (svc ? 's' : 'x') : ''}</p>${!svc ? (st.com && polys.some(p => p.n === st.com) ? `<a class="lnk compage" href="communes/${slug(st.com)}.html">Règles et contacts ${/^Le /.test(st.com) ? 'au ' + esc(st.com.slice(3)) : /^Les /.test(st.com) ? 'aux ' + esc(st.com.slice(4)) : 'à ' + esc(st.com)} →</a>` : `<a class="lnk compage" href="communes/">Commune par commune →</a>`) : ''}${st.cat ? `<button class="lnk allcat" type="button" data-cat="${st.cat}">${ic('i-x')}Toutes catégories</button>` : ''}</div>`;
   h += svc ? `<p class="lnote">Vétos de garde, fourrières et refuges : les numéros à avoir le jour où un animal se blesse ou se perd.</p>`
-    : `<p class="lnote">${st.refus && !st.acc ? "Lieux qui refusent les animaux, d'après l'office de tourisme ou l'établissement." : `<span class="sb ok mini">${ic('i-check')}</span>accueil confirmé par l'établissement · plages et balades : la couleur indique la règle du jour`} <a class="lnk" href="a-propos.html#methode" aria-label="Comment les fiches sont faites">${ic('i-info')}</a></p>`;
+    : `<p class="lnote">${st.refus && !st.acc ? "Lieux qui refusent les animaux." : `<span class="sb ok mini">${ic('i-check')}</span>accueil confirmé par l'établissement · plages et balades : la couleur indique la règle du jour`} <a class="lnk" href="a-propos.html#methode" aria-label="Comment les fiches sont faites">${ic('i-info')}</a></p>`;
   if (!st.cat && !st.near && !svc) h += `<div class="tiles" role="group" aria-label="Catégories">${CATS.map(c => { const n = c.k === 'services' ? SERVICES.filter(s => !st.com || s.com === st.com).length : pool().filter(l => l.cat === c.k && (!st.com || l.com === st.com)).length; return `<button type="button" class="tile" data-cat="${c.k}" style="--c:${c.c}"${n ? '' : ' disabled'}><span class="ic">${ic('i-' + c.k)}</span><b>${c.l}</b><i>${n}</i></button>`; }).join('')}<a class="tile aidetile" href="aide.html" style="--c:var(--c-services)"><span class="ic">${ic('i-aide')}</span><b>Besoin d'aide ?</b><i>Animal perdu, vétérinaires, refuges</i></a></div>`;
   if (st.com && L0.length < 3) h += `<div class="sparse">${ic('paw', 'i')}<span>Peu de lieux confirmés à ${esc(st.com)} pour l'instant. Tu en connais un ?</span><button class="btn ghost" type="button" data-propose data-com="${esc(st.com)}">Proposer</button></div>`;
   h += st.near ? `<p class="nearbar">${ic('i-loc')}<span>Du plus proche au plus loin. Ta position reste sur ton appareil.</span><button class="lnk" type="button" data-near>Retirer</button></p>`
@@ -1165,7 +1164,7 @@ function ficheHtml(l) {
   const pv = pb && pk > 1 ? verdictOf(rulesOf(l)) : null;
   const verdict = pb ? PUBL[pk] + (pv && !pv.sure ? ' (à vérifier)' : '') : rf ? 'Animaux refusés' : cm ? (l.cat === 'manger' ? 'Chiens acceptés, selon des clients' : 'Fréquenté avec des chiens') : sc ? 'Animaux acceptés, sous conditions' : 'Animaux acceptés';
   const sub = pb ? "Lieu public : personne n'y « accepte » les chiens, c'est la réglementation qui décide. Le verdict vaut pour le moment choisi, détail ci-dessous." : cm ? (l.cat === 'manger' ? 'Signalé par des clients, pas encore confirmé par le restaurant. Appelle avant de venir.' : 'Témoignages de propriétaires, pas une confirmation du lieu.') : '';
-  const when = cm ? (l.cat === 'manger' ? esc(l.srcLab) + (l.date ? ', relevé le ' + fmtD(l.date) : '') : 'Signalé par la communauté') : l.src === 'irt' ? `fiche reunion.fr${l.date ? ', lue le ' + fmtD(l.date) : ''}` : l.src === 'site' ? `site de l'établissement${l.date ? ', lu le ' + fmtD(l.date) : ''}` : `${esc(l.srcLab)}${l.date ? ', le ' + fmtD(l.date) : ''}`;
+  const when = [cm && l.cat !== 'manger' ? 'Signalé par la communauté' : /vérifié par OK Zanimo/.test(l.srcLab || '') ? esc(l.srcLab) : '', l.date ? 'Info relevée le ' + fmtD(l.date) : ''].filter(Boolean).join(', ');
   const site = l.site ? (/^http/.test(l.site) ? l.site : 'https://' + l.site) : '';
   const acts = [l.tel ? `<a href="tel:${esc(l.tel.replace(/[^\d+]/g, ''))}">${ic('i-phone')}Appeler</a>` : '', site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${ic('i-globe')}Site web</a>` : '',
     l.lat != null ? `<a href="https://www.openstreetmap.org/directions?to=${l.lat}%2C${l.lon}" target="_blank" rel="noopener">${ic('i-route')}Itinéraire</a>` : '',
@@ -1188,7 +1187,7 @@ function ficheHtml(l) {
       ${v ? `<p class="ftrust">${v === 'up' ? 'Tu as confirmé cette information.' : 'Tu as signalé un changement.'}</p>` : ''}
       <div id="vthx"></div></section>
     ${l.cat === 'services' ? '' : `<section class="fs terrain"><h3>Infos du terrain</h3><div id="coms">${comsHtml(l.id)}</div><button class="btn ghost addcom" type="button" data-addcom>${ic('i-plus')}Ajouter une info du terrain</button></section>`}
-    <p class="src">${l.srcUrl ? `Source : <a href="${esc(l.srcUrl)}" target="_blank" rel="noopener">${when}</a>` : `Source : ${when}`}. Une règle peut changer : vérifie les panneaux sur place.</p>
+    <p class="src">${[when, l.srcUrl ? `<a href="${esc(l.srcUrl)}" target="_blank" rel="noopener">Voir la source</a>` : ''].filter(Boolean).join(' · ')}${when || l.srcUrl ? '. ' : ''} Une règle peut changer : vérifie les panneaux sur place.</p>
     ${['dormir', 'manger'].includes(l.cat) ? `<p class="corr"><button class="lnk" type="button" data-corr>Vous êtes l'établissement ? Complétez ou corrigez la fiche</button></p>` : ''}
   </div>`;
 }
